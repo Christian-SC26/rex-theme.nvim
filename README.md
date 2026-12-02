@@ -6,7 +6,7 @@ https://github.com/user-attachments/assets/efcf46d1-14c9-49d6-b60f-c20a2d8bf87e
 
 - **Every Rex theme in Neovim.** All built-in and imported Rex themes become colorschemes named `rex-<id>` (`:colorscheme rex-static-noir`). The editor UI uses the theme's own interface colors from Rex, and syntax uses its 16 terminal colors.
 - **Every Neovim theme in Rex.** When you pick a colorscheme, it is exported from its live highlight colors and imported into Rex as `<name> (nvim)`. You don't need Ghostty or any other theme file.
-- **Separate dark and light slots, like Rex.** Picking a theme shows it right away and saves it to the slot of its own appearance. The macOS appearance decides which slot you see. A change made in Rex shows up in Neovim within about a second.
+- **Separate dark and light slots, like Rex.** Picking a theme shows it right away and saves it to the slot of its own appearance. Rex's Color Scheme (Light, Dark, or Auto) decides which slot you see. In Auto, Neovim follows macOS. A change made in Rex shows up in Neovim within about a second.
 - **Live preview picker.** Browsing doesn't save or sync anything, and <kbd>Esc</kbd> restores the theme you had.
 - **Transparent background** (on by default inside Rex), so the editor background is exactly the one Rex draws.
 
@@ -89,11 +89,11 @@ opts = {
   fallback = { dark = "default", light = "default" },
   -- Clear the editor background. nil: on when running inside Rex.
   transparent = nil,
-  -- Show the dark or light slot following the macOS appearance.
+  -- Show the dark or light slot following Rex (macOS when Rex is on Auto).
   follow_system = true,
   -- Two-way sync of the selected themes with Rex.
   sync = true,
-  -- How often to check the macOS appearance and Rex's selection, in ms.
+  -- How often to check the effective appearance and Rex's selection, in ms.
   interval = 1500,
   -- Rex themes that are really copies of nvim themes (e.g. imported from
   -- Ghostty): { ["Rex theme name"] = "nvim colorscheme" }. They are hidden
@@ -104,7 +104,7 @@ opts = {
 }
 ```
 
-With `follow_system = true`, you don't need a separate dark mode plugin.
+With `follow_system = true`, Neovim follows Rex's effective appearance, even when palette sync is disabled. When Rex has no explicit appearance, it follows macOS. You don't need a separate dark mode plugin.
 
 ## Limitations
 
@@ -115,7 +115,7 @@ With `follow_system = true`, you don't need a separate dark mode plugin.
 
 - **Reading Rex.** Rex's built-in themes come from `themes.json` in the app bundle. Imported themes and the current selection come from `defaults export com.superlogical.rex`.
 - **Changing Rex.** Neovim calls `rex do client.theme.import` and `rex do client.setting.themes.<dark|light>.palette`.
-- **Watching for changes.** Every `interval` ms, one `defaults read` checks the macOS appearance and Rex's selected theme IDs.
+- **Watching for changes.** Every `interval` ms, `defaults read` checks Rex's appearance (`Workspace.appearance`), falling back to macOS in Auto, and its selected theme IDs.
 - **Exporting a Neovim theme.** The export uses `Normal`, `Cursor`, `Visual` and `terminal_color_0..15`. Themes without terminal colors get them from their diagnostic and syntax colors.
 
 ## License

@@ -2,7 +2,7 @@
 --
 --  * Two independent slots, like Rex: a dark theme and a light theme. Picking a
 --    theme shows it at once and stores it in the slot of its own appearance;
---    the macOS appearance decides which slot is shown.
+--    Rex's effective appearance decides which slot is shown.
 --  * Rex themes are available as `rex-<id>` colorschemes (colors.lua).
 --  * nvim themes are exported to Rex from their own colors as "<name> (nvim)".
 --  * Optional transparent background, so the background is exactly Rex's.
@@ -17,11 +17,11 @@ local defaults = {
   fallback = { dark = "default", light = "default" },
   -- Clear the editor background. nil: on when running inside Rex.
   transparent = nil, ---@type boolean?
-  -- Show the dark or light slot following the macOS appearance.
+  -- Show the dark or light slot following Rex (macOS when Rex is on Auto).
   follow_system = true,
   -- Two-way sync of the selected themes with Rex (needs the `rex` CLI).
   sync = true,
-  -- How often to check the macOS appearance and Rex's selection, in ms.
+  -- How often to check the effective appearance and Rex's selection, in ms.
   interval = 1500,
   -- Rex themes that are really copies of nvim themes (e.g. imported from
   -- Ghostty): { ["Rex theme name"] = "nvim colorscheme" }. They are hidden from
@@ -59,11 +59,19 @@ local function save_slots()
   end
 end
 
-local function system_mode()
+-- Rex stores Auto as "system"; explicit light/dark modes override macOS.
+local appearance_script = ([[
+case "$(defaults read %s Workspace.appearance 2>/dev/null)" in
+  dark) echo Dark ;;
+  light) echo Light ;;
+  *) defaults read -g AppleInterfaceStyle 2>/dev/null ;;
+esac]]):format(rex.domain)
+
+local function current_mode()
   if not is_mac then
     return vim.o.background
   end
-  local out = vim.system({ "defaults", "read", "-g", "AppleInterfaceStyle" }, { text = true }):wait().stdout
+  local out = vim.system({ "sh", "-c", appearance_script }, { text = true }):wait().stdout
   return (out or ""):find("Dark") and "dark" or "light"
 end
 
@@ -244,7 +252,7 @@ local function start_polling()
   if not is_mac or not (follow or sync) then
     return
   end
-  local script = "defaults read -g AppleInterfaceStyle 2>/dev/null; echo '|'"
+  local script = appearance_script .. "; echo '|'"
   if sync then
     script = script
       .. (" ; defaults read %s Workspace.darkThemeID; defaults read %s Workspace.lightThemeID"):format(
@@ -397,7 +405,7 @@ function M.setup(opts)
   })
   vim.api.nvim_create_autocmd("ColorScheme", { group = group, callback = on_colorscheme })
 
-  M.apply(M.config.follow_system and system_mode() or vim.o.background)
+  M.apply(M.config.follow_system and current_mode() or vim.o.background)
   start_polling()
   if is_mac then
     rex.async(refresh) -- pick up Rex updates and newly imported themes
